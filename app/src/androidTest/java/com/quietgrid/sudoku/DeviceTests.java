@@ -62,6 +62,35 @@ public final class DeviceTests extends InstrumentationTestCase {
         } finally { super.tearDown(); }
     }
 
+    public void testNewSelectionKeepResumesAndReplaceStartsGame() throws Throwable {
+        Game original = focused();
+        int target = firstEmpty(original);
+        original.selected = target;
+        assertTrue(original.enter(original.solution[target]));
+        assertTrue(original.clear());
+        assertTrue(original.undo());
+        original.selected = -1;
+        original.elapsedMillis = 62000;
+        write(original); launch();
+
+        for (String difficulty : new String[]{"Easy", "Hard"}) {
+            clickText(difficulty); confirmAction("Keep"); waitForGame();
+            Game kept = saved();
+            assertStateEquals(original, kept);
+            assertTrue("Keep preserves Undo", kept.canUndo());
+            assertTrue("Keep preserves Redo", kept.canRedo());
+            assertTrue("Keep preserves accumulated play time", kept.elapsedMillis >= 62000);
+            clickText("Menu");
+        }
+
+        clickText("Easy"); confirmReplacement(); waitForGame();
+        Game replacement = saved();
+        assertEquals(Sudoku.Difficulty.FOCUSED, replacement.difficulty);
+        assertFalse("Replace starts a new definition", Arrays.equals(original.clues, replacement.clues));
+        assertFalse(replacement.canUndo()); assertFalse(replacement.canRedo());
+        assertTrue("Replace starts its own timer", replacement.elapsedMillis < 10000);
+    }
+
     public void testNativeInputNotesRotationAndPersistence() throws Throwable {
         Game original = focused();
         original.elapsedMillis = 123000;
@@ -855,18 +884,19 @@ public final class DeviceTests extends InstrumentationTestCase {
     }
 
     private void confirmAction(String action) {
-        android.view.accessibility.AccessibilityNodeInfo root = getInstrumentation().getUiAutomation().getRootInActiveWindow();
-        assertNotNull(root);
-        java.util.List<android.view.accessibility.AccessibilityNodeInfo> buttons =
-                root.findAccessibilityNodeInfosByText(action);
-        assertFalse("Replacement confirmation is in the separate dialog window", buttons.isEmpty());
-        AccessibilityNodeInfo replace = null;
-        for (AccessibilityNodeInfo node : buttons)
-            if (node.isClickable() && node.isEnabled() && node.getText() != null
-                    && action.equalsIgnoreCase(node.getText().toString())) { replace = node; break; }
-        assertNotNull("Select the affirmative button, not the matching dialog title", replace);
-        assertTrue(replace.performAction(AccessibilityNodeInfo.ACTION_CLICK));
-        getInstrumentation().waitForIdleSync();
+        for (int attempt = 0; attempt < 20; attempt++) {
+            AccessibilityNodeInfo root = getInstrumentation().getUiAutomation().getRootInActiveWindow();
+            if (root != null) for (AccessibilityNodeInfo node : root.findAccessibilityNodeInfosByText(action)) {
+                if (node.isClickable() && node.isEnabled() && node.getText() != null
+                        && action.equalsIgnoreCase(node.getText().toString())) {
+                    assertTrue(node.performAction(AccessibilityNodeInfo.ACTION_CLICK));
+                    getInstrumentation().waitForIdleSync();
+                    return;
+                }
+            }
+            SystemClock.sleep(100);
+        }
+        fail("Native dialog action did not become available: " + action);
     }
 
     public void testSudokuClearAndInGameNewKeepSavedDifficulty() throws Throwable {

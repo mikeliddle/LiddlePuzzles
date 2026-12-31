@@ -1271,7 +1271,7 @@ public final class MainActivity extends Activity {
             new AlertDialog.Builder(this).setTitle("Replace this game?")
                     .setMessage("Your current game and undo history will be replaced by a new "
                             + difficulty.label.toLowerCase(Locale.ROOT) + " puzzle.")
-                    .setNegativeButton("Keep", null)
+                    .setNegativeButton("Keep", (dialog, which) -> navigate(Screen.PLAY))
                     .setPositiveButton("Replace", (dialog, which) -> generate(difficulty)).show();
         } else generate(difficulty);
     }

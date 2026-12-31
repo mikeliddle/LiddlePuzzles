@@ -167,6 +167,15 @@ setting and saved-state information in accessible names/tooltips where useful.
 Actual screen headings, timers, puzzle clues, failure notifications and
 destructive confirmations are not subtitles and must remain.
 
+**Keep means resume.** When a new-puzzle selection would replace an active
+game, Keep opens that saved game with its existing definition, entries,
+elapsed time and Undo/Redo. Replace generates, durably saves and opens the
+requested new game. This applies even when the selected size or difficulty
+matches the active game. Back or outside dismissal only cancels the choice.
+An unreadable save cannot be resumed; Keep leaves it untouched on the menu.
+In-game New already has the saved board open, so Keep stays on that board.
+Daily Word retains its date-based resume behavior rather than offering replacement.
+
 ## Elevation & Depth
 
 Custom controls are flat at rest. Use tonal surfaces, outlines, padding and native

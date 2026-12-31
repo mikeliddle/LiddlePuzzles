@@ -130,7 +130,8 @@ public final class PuzzleMenuActivity extends Activity {
             new AlertDialog.Builder(this).setTitle("Replace this puzzle?")
                     .setMessage(failed ? "The unreadable save will be replaced only after a new puzzle is generated and saved."
                             : "Your current " + mode.title + " progress and Undo history will be replaced. Other puzzles are not affected.")
-                    .setNegativeButton("Keep", null).setPositiveButton("Replace", (d, w) -> play(setting)).show();
+                    .setNegativeButton("Keep", (d, w) -> { if (progress != null) play(null); })
+                    .setPositiveButton("Replace", (d, w) -> play(setting)).show();
         } else play(setting);
     }
 

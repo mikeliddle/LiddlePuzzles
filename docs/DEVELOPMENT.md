@@ -138,6 +138,27 @@ square covered. Daily Word draft Clear uses the current pinned or local date
 and preserves submitted rows. In-game New derives generation settings from
 the active definition (including legacy Numberlink), not menu preferences.
 
+On this branch, the replacement dialog's Keep action uses the existing resume
+route in both Sudoku and `PuzzleMenuActivity`; it does not persist the requested
+new setting or generate a puzzle. Replace continues through the existing
+generate/save/open transaction. Unreadable-save Keep remains a dismissal,
+and in-game New/Clear cancellation is unchanged. Daily Word has no replacement
+selection. These navigation changes are not published until an approved release.
+The validation-only `DeviceTests#testNewSelectionKeepResumesAndReplaceStartsGame`
+and `PuzzleDeviceTests#testNewSelectionKeepResumesAndReplaceStartsAcrossModes`
+exercise native menu/dialog actions, saved state and automatic board opening,
+including same-size 10x10 Nonograms and changing from 10x10 to 5x5.
+On December 31, 2026, both cases passed on the Huawei STK-LX3 test device
+(Android 10, portrait 1080x2340 at 480dpi, font scale 1.0, SwiftKey, no enabled
+accessibility service). The generated-mode case covers all six modes; the
+Sudoku case covers matching and different difficulty selections. Screenshots
+confirmed the resumed 10x10 and fresh 5x5 Nonograms opened with their full boards
+and controls visible. A final five-case run also passed unreadable-save Keep
+and the existing Sudoku/Takuzu in-game New/Clear preservation regressions.
+Host `engineTest`, validation/release builds and lint,
+and separate validation instrumentation compilation also passed. This is not
+a TalkBack, landscape, large-text or recent-Android validation result.
+
 Nonogram strokes use historical and current pointer samples transformed into
 the fitted board's local coordinates. The brush is fixed when the path enters
 another square; the time of the sample is compared with the configured hold

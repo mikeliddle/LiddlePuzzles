@@ -96,6 +96,82 @@ public final class PuzzleDeviceTests extends InstrumentationTestCase {
         capture("puzzles-hub-more.png");
     }
 
+    public void testNewSelectionKeepResumesAndReplaceStartsAcrossModes() throws Exception {
+        Map<String, ?> originalSettings = settings().getAll();
+        try {
+            for (Mode mode : Mode.values()) {
+                int savedSetting = mode == Mode.NONOGRAM ? 10 : mode.defaultSetting();
+                PuzzleProgress original = new PuzzleProgress(mode.generate(savedSetting, new Random(41000), new Generation()));
+                if (mode == Mode.NONOGRAM) {
+                    Nonogram first = (Nonogram) original.game.copy(); first.values[0] = 2;
+                    original = original.edited(first);
+                    Nonogram second = first.copy(); second.values[1] = 2;
+                    original = original.edited(second).undo();
+                }
+                original = original.withElapsed(62000);
+                int[] choices = mode == Mode.NONOGRAM ? new int[]{10, 5} : new int[]{savedSetting};
+                for (int choice : choices) {
+                    write(mode, PuzzleStore.encode(original));
+                    assertTrue(settings().edit().putInt(mode.settingKey(), savedSetting).commit());
+                    activity = getInstrumentation().startActivitySync(new Intent(getInstrumentation().getTargetContext(), PuzzleMenuActivity.class)
+                            .putExtra(PuzzleActivity.MODE, mode.name()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                    menuReady(mode);
+                    Activity menu = activity;
+                    Instrumentation.ActivityMonitor monitor = getInstrumentation().addMonitor(PuzzleActivity.class.getName(), null, false);
+                    try {
+                        tap(require(tagged("new-setting-" + choice))); tapWindow("Keep");
+                        activity = monitor.waitForActivityWithTimeout(5000);
+                        assertNotNull("Keep opens saved " + mode, activity); ready(mode);
+                        assertTrue("Keep preserves definition, entries and both history stacks: " + mode,
+                                Arrays.equals(PuzzleStore.encode(original.withElapsed(0)), bytes(mode)));
+                        assertTrue(progress(mode).elapsedMillis >= 62000);
+                        assertEquals("Keep does not change the new-puzzle preference", savedSetting,
+                                settings().getInt(mode.settingKey(), -1));
+                        capture("selection-keep-" + mode.name().toLowerCase(java.util.Locale.ROOT) + "-" + choice + ".png");
+
+                        tap(require(findDescription("Back to " + mode.title + " menu")));
+                        activity = menu; menuReady(mode);
+                        tap(require(tagged("new-setting-" + choice))); tapWindow("Replace");
+                        activity = monitor.waitForActivityWithTimeout(5000);
+                        assertNotNull("Replace opens new " + mode, activity); ready(mode);
+                        PuzzleProgress replacement = progress(mode);
+                        assertEquals(choice, mode.settingOf(replacement.game));
+                        assertFalse("Replace starts a fresh definition: " + mode,
+                                Arrays.equals(PuzzleStore.encode(original.withElapsed(0)), bytes(mode)));
+                        assertFalse(replacement.canUndo()); assertFalse(replacement.canRedo());
+                        assertTrue(replacement.elapsedMillis < 10000);
+                        capture("selection-replace-" + mode.name().toLowerCase(java.util.Locale.ROOT) + "-" + choice + ".png");
+                    } finally {
+                        getInstrumentation().removeMonitor(monitor);
+                        close(); activity = menu; close();
+                    }
+                }
+            }
+        } finally {
+            SharedPreferences.Editor edit = settings().edit();
+            for (Mode mode : Mode.values()) {
+                Object value = originalSettings.get(mode.settingKey());
+                if (value instanceof Integer) edit.putInt(mode.settingKey(), (Integer) value);
+                else edit.remove(mode.settingKey());
+            }
+            assertTrue(edit.commit());
+        }
+    }
+
+    public void testUnreadableSelectionKeepLeavesSaveUntouched() throws Exception {
+        Mode mode = Mode.NONOGRAM;
+        byte[] unreadable = {1, 2, 3};
+        write(mode, unreadable);
+        activity = getInstrumentation().startActivitySync(new Intent(getInstrumentation().getTargetContext(), PuzzleMenuActivity.class)
+                .putExtra(PuzzleActivity.MODE, mode.name()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        menuReady(mode);
+        assertNull(tagged("puzzle-resume"));
+        tap(require(tagged("new-setting-10"))); tapWindow("Keep"); menuReady(mode);
+        assertTrue("Unreadable Keep stays on the menu", activity.hasWindowFocus());
+        assertTrue("Unreadable Keep never generates or replaces a save",
+                Arrays.equals(unreadable, Files.readAllBytes(save(mode).toPath())));
+    }
+
     public void testRealInputResumeAndDiscardConfirmation() throws Exception {
         for (Mode mode : Mode.values()) {
             write(mode, fixture(mode, "initial")); launch(mode);
@@ -2622,10 +2698,11 @@ public final class PuzzleDeviceTests extends InstrumentationTestCase {
         }
         Instrumentation.ActivityMonitor game = getInstrumentation().addMonitor(PuzzleActivity.class.getName(), null, false);
         try {
+            boolean canResume = tagged("puzzle-resume") != null;
             tap(require(tagged("new-setting-" + setting)));
             if (windowText("Keep")) tapWindow(confirm ? "Replace" : "Keep");
             else assertTrue("Active progress requires confirmation", confirm);
-            if (confirm) { activity = game.waitForActivityWithTimeout(5000); assertNotNull(activity); ready(mode); }
+            if (confirm || canResume) { activity = game.waitForActivityWithTimeout(5000); assertNotNull(activity); ready(mode); }
         } finally { getInstrumentation().removeMonitor(game); }
     }
     private File save(Mode mode) { return new File(getInstrumentation().getTargetContext().getFilesDir(), "puzzles/" + mode.name().toLowerCase(java.util.Locale.ROOT) + "-v1.bin"); }

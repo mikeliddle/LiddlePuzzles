@@ -124,6 +124,8 @@ public final class MultiSharingDeviceTests extends InstrumentationTestCase {
         normal = Files.readAllBytes(normalFile.toPath());
         route(sent, PuzzleActivity.class);
         assertTrue((Boolean) field("shared"));
+        assertNotNull("Valid shared " + mode + " must open: " + ((android.widget.TextView) field("status")).getText(),
+                field("game"));
         assertEquals(link, PuzzleShare.link((Puzzle) field("game")));
         assertTrue(Arrays.equals(((UndoablePuzzle) fixture).entries(), ((UndoablePuzzle) field("game")).entries()));
         assertEquals(0, ((PuzzleProgress) field("progress")).undoCount());

@@ -189,14 +189,16 @@ jobs:
           adb install -r app/build/outputs/apk/androidTest/validation/app-validation-androidTest.apk
           for repetition in 1 2; do
             adb shell pm clear "$TARGET_PACKAGE" | tr -d '\r' | grep -Fx Success
-            if ! timeout 180 adb shell am instrument -w -r \
+            if ! timeout 600 adb shell am instrument -w -r \
               -e class com.quietgrid.sudoku.CiSmokeTests,com.quietgrid.sudoku.PersistenceDeviceTests,com.quietgrid.sudoku.SharingDeviceTests,com.quietgrid.sudoku.MultiSharingDeviceTests \
               "$TARGET_PACKAGE.test/android.test.InstrumentationTestRunner" | tee "smoke-$repetition.txt"; then
               adb logcat -b crash -d -t 100 || true
+              adb logcat -d -v brief -s Puzzle:E Sudoku:E DailyWord:E AndroidRuntime:E || true
               exit 1
             fi
             if ! pwsh -NoProfile -File ./scripts/Assert-InstrumentationResult.ps1 -LogPath "smoke-$repetition.txt"; then
               adb logcat -b crash -d -t 100 || true
+              adb logcat -d -v brief -s Puzzle:E Sudoku:E DailyWord:E AndroidRuntime:E || true
               exit 1
             fi
           done

@@ -74,6 +74,11 @@ control in a focused window before injecting input. The same-cell drift
 assertion remains unchanged; a visible view alone does not mean the Activity
 can accept touch. These are validation-only changes, not relaxed gesture rules
 or a change to the published app.
+Each full-suite repetition has a ten-minute outer bound (the growing 30-test
+suite exhausted the former three-minute limit on a hosted API 35 emulator).
+Individual operation/save deadlines remain in place. Failures include the
+app's loader error logs as well as the crash buffer, so rejected imports are
+diagnosable rather than appearing only as null-fixture errors.
 
 Smoke tests execute PR code on disposable hosted runners using `pull_request`,
 not `pull_request_target`. They need only read access for checkout and do not

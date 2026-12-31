@@ -83,6 +83,14 @@ Smoke teardown waits for Activity destruction before flushing lifecycle saves
 and restoring fixture files. Main-thread idleness alone can precede `onPause`;
 otherwise its late timer checkpoint can race the next test's direct file setup.
 
+Smoke-hardening verification at `f62c464` (validation-only, not a release):
+[hosted run 53031281221](https://github.com/mikeliddle/LiddlePuzzles/actions/runs/53031281221)
+passed all 30 discovered tests twice on both API 29 and API 35. The same
+30-test selection passed twice on the Huawei STK-LX3 (Android 10), using only
+the validation package. Local host-engine tests, parser regressions,
+instrumentation compilation and validation lint also passed. No assertions,
+production import/generation budgets, or release approval gates were relaxed.
+
 Smoke tests execute PR code on disposable hosted runners using `pull_request`,
 not `pull_request_target`. They need only read access for checkout and do not
 persist that credential, receive signing secrets, or upload artifacts for a

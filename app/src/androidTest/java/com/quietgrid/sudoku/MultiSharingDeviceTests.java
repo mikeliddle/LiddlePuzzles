@@ -96,8 +96,7 @@ public final class MultiSharingDeviceTests extends InstrumentationTestCase {
             });
         } finally {
             close();
-            instrumentation.runOnMainSync(home::finish);
-            instrumentation.waitForIdleSync();
+            NativeSaveAwaiter.finish(instrumentation, home);
         }
     }
 
@@ -346,15 +345,7 @@ public final class MultiSharingDeviceTests extends InstrumentationTestCase {
         if (activity == null) return;
         NativeSaveAwaiter.await(getInstrumentation(), activity);
         File path = (File) callSaved();
-        Activity closing = activity;
-        getInstrumentation().runOnMainSync(closing::finish);
-        boolean[] destroyed = {false};
-        long deadline = android.os.SystemClock.uptimeMillis() + 5000;
-        do {
-            getInstrumentation().runOnMainSync(() -> destroyed[0] = closing.isDestroyed());
-            if (!destroyed[0]) android.os.SystemClock.sleep(25);
-        } while (!destroyed[0] && android.os.SystemClock.uptimeMillis() < deadline);
-        assertTrue("Closing activity must finish its lifecycle before checking the saved bytes", destroyed[0]);
+        NativeSaveAwaiter.finish(getInstrumentation(), activity);
         try { SaveQueue.forPath(path.getAbsolutePath()).flushBlocking(); }
         catch (IOException ex) { throw new AssertionError(ex); }
         activity = null;

@@ -591,8 +591,7 @@ public final class PersistenceDeviceTests extends InstrumentationTestCase {
     private void close() {
         if (activity != null && !activity.isDestroyed()) {
             NativeSaveAwaiter.await(getInstrumentation(), activity);
-            getInstrumentation().runOnMainSync(activity::finish);
-            getInstrumentation().waitForIdleSync();
+            NativeSaveAwaiter.finish(getInstrumentation(), activity);
             for (String name : new String[]{"current-game.bin", "daily-word-v1.bin", "puzzles/takuzu-v1.bin", "puzzles/minesweeper-v1.bin"})
                 try { SaveQueue.forPath(file(name).getAbsolutePath()).flushBlocking(); }
                 catch (IOException ex) { throw new AssertionError(ex); }

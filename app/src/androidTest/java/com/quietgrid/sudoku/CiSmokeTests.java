@@ -235,8 +235,7 @@ public final class CiSmokeTests extends InstrumentationTestCase {
     private void finish(Activity activity) {
         if (activity != null && !activity.isDestroyed()) {
             if (activity instanceof PuzzleActivity) NativeSaveAwaiter.await(getInstrumentation(), activity);
-            getInstrumentation().runOnMainSync(activity::finish);
-            getInstrumentation().waitForIdleSync();
+            NativeSaveAwaiter.finish(getInstrumentation(), activity);
             if (save != null) {
                 try { SaveQueue.forPath(save.getAbsolutePath()).flushBlocking(); }
                 catch (java.io.IOException ex) { throw new AssertionError(ex); }

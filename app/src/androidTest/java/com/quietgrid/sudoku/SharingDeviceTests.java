@@ -297,8 +297,7 @@ public final class SharingDeviceTests extends InstrumentationTestCase {
     private void close() {
         if (activity == null || activity.isDestroyed()) return;
         NativeSaveAwaiter.await(getInstrumentation(), activity);
-        getInstrumentation().runOnMainSync(() -> activity.finish());
-        getInstrumentation().waitForIdleSync();
+        NativeSaveAwaiter.finish(getInstrumentation(), activity);
         try { SaveQueue.forPath(sharedFile(false).getAbsolutePath()).flushBlocking();
             SaveQueue.forPath(sharedFile(true).getAbsolutePath()).flushBlocking();
             SaveQueue.forPath(file("current-game.bin").getAbsolutePath()).flushBlocking();

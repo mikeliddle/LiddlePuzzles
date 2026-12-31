@@ -7,6 +7,19 @@ import java.lang.reflect.Field;
 
 final class NativeSaveAwaiter {
     private NativeSaveAwaiter() {}
+    static void finish(Instrumentation instrumentation, Activity activity) {
+        if (activity == null) return;
+        instrumentation.runOnMainSync(activity::finish);
+        long deadline = SystemClock.uptimeMillis() + 5000;
+        boolean[] destroyed = {false};
+        do {
+            instrumentation.runOnMainSync(() -> destroyed[0] = activity.isDestroyed());
+            if (destroyed[0]) return;
+            SystemClock.sleep(25);
+        } while (SystemClock.uptimeMillis() < deadline);
+        throw new AssertionError("Activity must finish its lifecycle before restoring saved fixtures");
+    }
+
     static void await(Instrumentation instrumentation, Activity activity) {
         if (activity == null) return;
         long deadline = SystemClock.uptimeMillis() + 15000;

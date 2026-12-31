@@ -79,6 +79,9 @@ suite exhausted the former three-minute limit on a hosted API 35 emulator).
 Individual operation/save deadlines remain in place. Failures include the
 app's loader error logs as well as the crash buffer, so rejected imports are
 diagnosable rather than appearing only as null-fixture errors.
+Smoke teardown waits for Activity destruction before flushing lifecycle saves
+and restoring fixture files. Main-thread idleness alone can precede `onPause`;
+otherwise its late timer checkpoint can race the next test's direct file setup.
 
 Smoke tests execute PR code on disposable hosted runners using `pull_request`,
 not `pull_request_target`. They need only read access for checkout and do not

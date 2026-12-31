@@ -155,6 +155,7 @@ public final class CiSmokeTests extends InstrumentationTestCase {
     }
 
     private static void sendLocal(View view, long start, int action, float x, float y) {
+        assertTrue("Synthetic gestures require an input-focused window", view.hasWindowFocus());
         MotionEvent event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x, y, 0);
         try { view.dispatchTouchEvent(event); } finally { event.recycle(); }
     }
@@ -187,13 +188,15 @@ public final class CiSmokeTests extends InstrumentationTestCase {
             getInstrumentation().waitForIdleSync();
             getInstrumentation().runOnMainSync(() -> {
                 View view = activity.getWindow().getDecorView().findViewWithTag(tag);
-                found[0] = view != null && view.isShown() && view.isEnabled()
+                found[0] = view != null && activity.hasWindowFocus() && view.isAttachedToWindow()
+                        && view.isShown() && view.isEnabled()
                         && view.getWidth() > 0 && view.getHeight() > 0 ? view : null;
             });
             if (found[0] != null) return found[0];
             SystemClock.sleep(50);
         } while (SystemClock.uptimeMillis() < deadline);
-        throw new AssertionError("Control did not become available: " + tag);
+        throw new AssertionError("Control did not become input-ready: " + tag
+                + ", window focus: " + activity.hasWindowFocus());
     }
 
     private void click(View view) {

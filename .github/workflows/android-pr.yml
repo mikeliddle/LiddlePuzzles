@@ -35,6 +35,9 @@ jobs:
       - name: Check release version selection
         shell: pwsh
         run: ./scripts/Test-ReleaseVersion.ps1
+      - name: Check instrumentation result validation
+        shell: pwsh
+        run: ./scripts/Test-InstrumentationResult.ps1
   instrumentation:
     name: Android API ${{ matrix.api }} smoke
     runs-on: ubuntu-24.04
@@ -192,11 +195,10 @@ jobs:
               adb logcat -b crash -d -t 100 || true
               exit 1
             fi
-            if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED|shortMsg=|Process crashed' "smoke-$repetition.txt"; then
+            if ! pwsh -NoProfile -File ./scripts/Assert-InstrumentationResult.ps1 -LogPath "smoke-$repetition.txt"; then
               adb logcat -b crash -d -t 100 || true
               exit 1
             fi
-            grep -Eq '^OK \(26 tests\)' "smoke-$repetition.txt"
           done
       - name: Stop the emulator
         if: always()

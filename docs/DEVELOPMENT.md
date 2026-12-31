@@ -62,6 +62,19 @@ failed on Maven Central HTTP 429 before instrumentation; it provided no UX
 test result. A compile or APK manifest check does not count as a device or
 hosted smoke pass.
 
+On this branch, `scripts/Assert-InstrumentationResult.ps1` validates each smoke
+repetition against the runner's discovered test count rather than a fixed
+suite size. Discovery must be nonzero and consistent; every discovered test
+must start and pass, with one matching success summary and a completion marker.
+Failures, skips, crashes and incomplete output fail the gate. Run
+`pwsh -NoProfile -File scripts/Test-InstrumentationResult.ps1` for the
+credential-free parser regressions, also checked by the smoke workflow.
+The native smoke helper waits for an attached, visible, enabled, laid-out
+control in a focused window before injecting input. The same-cell drift
+assertion remains unchanged; a visible view alone does not mean the Activity
+can accept touch. These are validation-only changes, not relaxed gesture rules
+or a change to the published app.
+
 Smoke tests execute PR code on disposable hosted runners using `pull_request`,
 not `pull_request_target`. They need only read access for checkout and do not
 persist that credential, receive signing secrets, or upload artifacts for a
